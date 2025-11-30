@@ -5,13 +5,14 @@ import 'src/data/repositories/movie_repository_impl.dart';
 import 'src/domain/usecases/get_movie_usecase.dart';
 import 'src/presentation/viewmodels/movie_viewmodel.dart';
 import 'src/presentation/routes/app_routes.dart';
+import 'src/presentation/theme/app_theme.dart'; // 👈 nuevo import
 
-void main(){
+void main() {
   final datasource = MovieDatasource();
   final repository = MovieRepositoryImpl(datasource);
   final usecase = GetMovieUsecase(repository);
 
-  runApp(MyApp(usecase:usecase));
+  runApp(MyApp(usecase: usecase));
 }
 
 class MyApp extends StatelessWidget {
@@ -31,10 +32,7 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         routes: AppRoutes.routes,
         initialRoute: "/",
-        theme: ThemeData(
-          colorSchemeSeed: Colors.red,
-          useMaterial3: true,
-        ),
+        theme: AppTheme.darkTheme, // 👈 usamos nuestro tema
       ),
     );
   }

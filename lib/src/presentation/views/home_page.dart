@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../viewmodels/movie_viewmodel.dart';
+import '../theme/app_theme.dart';
+import '../widgets/search_input.dart';
+import '../widgets/genre_filter_dropdown.dart';
+import '../widgets/movie_list_item.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -14,13 +18,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() =>
-        Provider.of<MovieViewmodel>(context, listen: false).loadMovie());
+    Future.microtask(
+      () => Provider.of<MovieViewmodel>(context, listen: false).loadMovie(),
+    );
   }
-
-  static const Color darkBackground = Color(0xFF121212);
-  static const Color accentRed = Color(0xFFBB0000);
-  static const Color lightText = Colors.white70;
 
   @override
   Widget build(BuildContext context) {
@@ -28,160 +29,140 @@ class _HomePageState extends State<HomePage> {
 
     if (vm.loading) {
       return const Scaffold(
-        backgroundColor: darkBackground,
         body: Center(
-          child: CircularProgressIndicator(color: accentRed),
+          child: CircularProgressIndicator(color: AppColors.primary),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: darkBackground,
-      appBar: AppBar(
-        title: const Text(
-          "Movie Viewer",
-          style: TextStyle(color: lightText, fontWeight: FontWeight.bold),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              Color(0xFF020617),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
-        backgroundColor: darkBackground,
-        elevation: 0,
-      ),
-
-      body: Column(
-        children: [
-
-          // 🔍 BUSCADOR
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: TextField(
-              onChanged: vm.searchMovie,
-              style: const TextStyle(color: lightText),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, color: accentRed),
-                hintText: "Buscar película...",
-                hintStyle: const TextStyle(color: Colors.white54),
-                filled: true,
-                fillColor: Colors.black,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: accentRed),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: accentRed),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // AppBar “custom” dentro del body para mantener el gradient
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Movie Viewer',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        // TODO: ajustes / perfil si quieres
+                      },
+                      icon: const Icon(Icons.person_outline),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ),
 
-          // 🔽 FILTRO POR GÉNERO
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
-            child: DropdownButtonFormField<String>(
-              value: vm.selectedGenre,
-              isExpanded: true,
-              dropdownColor: darkBackground,
-              style: const TextStyle(color: lightText, fontSize: 16),
-              icon: const Icon(Icons.arrow_drop_down, color: accentRed),
-              decoration: InputDecoration(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                filled: true,
-                fillColor: darkBackground,
-                labelText: 'Filtrar por Género',
-                labelStyle: const TextStyle(color: lightText),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                  borderSide: const BorderSide(color: accentRed),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                  borderSide: const BorderSide(color: accentRed, width: 2),
+              // 🔍 Buscador
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: SearchInput(
+                  onChanged: vm.searchMovie,
+                  hintText: 'Buscar película...',
                 ),
               ),
-              items: vm.getGenres()
-                  .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-                  .toList(),
-              onChanged: (value) => vm.changeGenre(value!),
-            ),
-          ),
 
-          // LISTA
-          Expanded(
-            child: ListView.builder(
-              itemCount: vm.currentPageItems.length,
-              itemBuilder: (_, index) {
-                final movie = vm.currentPageItems[index];
+              // 🔽 Filtro por género
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: GenreFilterDropdown(
+                  genres: vm.getGenres(),
+                  selected: vm.selectedGenre,
+                  onChanged: vm.changeGenre,
+                ),
+              ),
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: ListTile(
-                    tileColor: Colors.black45,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    leading: Image.network(
-                      movie.image,
-                      width: 60,
-                      height: 90,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 60,
-                        height: 90,
-                        color: Colors.grey,
-                        child: const Icon(Icons.error, color: lightText),
+              const SizedBox(height: 4),
+
+              // Lista de películas
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  itemCount: vm.currentPageItems.length,
+                  itemBuilder: (_, index) {
+                    final movie = vm.currentPageItems[index];
+                    return MovieListItem(
+                      movie: movie,
+                      onTap: () {
+                        Navigator.pushNamed(
+                          context,
+                          "/detail",
+                          arguments: movie,
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+
+              // Paginación moderna
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: const BoxDecoration(
+                  color: Colors.black,
+                  border: Border(
+                    top: BorderSide(color: AppColors.divider),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      color: vm.page > 0
+                          ? AppColors.primary
+                          : Colors.grey.shade700,
+                      onPressed: vm.page > 0 ? vm.previousPage : null,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        'Página ${vm.page + 1}',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
-                    title: Text(
-                      movie.title,
-                      style:
-                          const TextStyle(color: lightText, fontWeight: FontWeight.w600),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right),
+                      color: (vm.page + 1) * vm.pageSize <
+                              vm.filteredMovies.length
+                          ? AppColors.primary
+                          : Colors.grey.shade700,
+                      onPressed: (vm.page + 1) * vm.pageSize <
+                              vm.filteredMovies.length
+                          ? vm.nextPage
+                          : null,
                     ),
-                    subtitle: Text(
-                      "Género: ${movie.genre}",
-                      style: const TextStyle(color: Colors.white54),
-                    ),
-                    trailing: const Icon(Icons.arrow_forward_ios,
-                        color: accentRed, size: 20),
-                    onTap: () {
-                      Navigator.pushNamed(context, "/detail", arguments: movie);
-                    },
-                  ),
-                );
-              },
-            ),
+                  ],
+                ),
+              ),
+            ],
           ),
-
-          // PAGINACIÓN
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: Colors.black,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back_ios, size: 18),
-                  color: accentRed,
-                  onPressed: vm.page > 0 ? vm.previousPage : null,
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    "Página ${vm.page + 1}",
-                    style: const TextStyle(
-                        color: lightText,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.arrow_forward_ios, size: 18),
-                  color: accentRed,
-                  onPressed: (vm.page + 1) * vm.pageSize < vm.filteredMovies.length
-                      ? vm.nextPage
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
